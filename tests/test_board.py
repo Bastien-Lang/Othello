@@ -1,7 +1,36 @@
 """Règles indispensables du plateau Othello."""
 import pytest
+from unittest.mock import patch
 from board import Board
 from constants import BLACK, WHITE, EMPTY
+
+
+def test_rules_cache_reuses_calculations_and_protects_results():
+    board = Board()
+    with patch.object(board, '_compute_flips', wraps=board._compute_flips) as compute:
+        moves = board.get_legal_moves(WHITE)
+        calls = compute.call_count
+        assert board.has_legal_move(WHITE)
+        assert board.get_legal_moves(WHITE) == moves
+        flips = board.get_flips(moves[0], WHITE)
+        assert compute.call_count == calls
+        flips.clear()
+        moves.clear()
+        assert board.get_flips((2, 4), WHITE) == [(3, 4)]
+        assert len(board.get_legal_moves(WHITE)) == 4
+
+
+def test_rules_cache_tracks_direct_changes_moves_and_reset():
+    board = Board()
+    initial = board.get_legal_moves(WHITE)
+    board.apply_move(initial[0], WHITE)
+    assert board.get_legal_moves(WHITE) != initial
+    board.grid.fill(BLACK)
+    assert board.get_legal_moves(WHITE) == []
+    assert not board.has_legal_move(WHITE)
+    assert board.get_flips(initial[0], WHITE) == []
+    board.reset()
+    assert board.get_legal_moves(WHITE) == initial
 
 def test_initial_position_and_moves():
     """Vérifie les pions et les coups autorisés au début d'une partie."""

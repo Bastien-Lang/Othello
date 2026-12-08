@@ -17,6 +17,9 @@ class Board:
     def __init__(self, size: int = BOARD_SIZE) -> None:
         self.size: int = size
         self.grid: np.ndarray = np.zeros((size, size), dtype=np.int8)
+        self._rules_key = None
+        self._flips_cache = {}
+        self._moves_cache = {}
         self.reset()
 
     # --- Initialisation / copie ----------------------------------------------
@@ -50,8 +53,32 @@ class Board:
         return int((self.grid == color).sum())
 
     # --- Règles : coups -------------------------------------------------------
+    def _refresh_rules_cache(self) -> None:
+        """Invalider les règles mémorisées si la grille a changé.
+
+        Comparer le contenu protège aussi les modifications directes de grid,
+        utilisées notamment pour construire des positions dans les tests.
+        """
+        key = (self.size, self.to_key())
+        if key != self._rules_key:
+            self._rules_key = key
+            self._flips_cache.clear()
+            self._moves_cache.clear()
+
     def get_flips(self, move: Move, color: int) -> list[Move]:
         """cases retournées si color joue move, liste vide si le coup est illégal"""
+        self._refresh_rules_cache()
+        return list(self._cached_flips(move, color))
+
+    def _cached_flips(self, move: Move, color: int) -> tuple[Move, ...]:
+        """Accès interne après vérification du contenu de la grille."""
+        key = (move, color)
+        if key not in self._flips_cache:
+            self._flips_cache[key] = tuple(self._compute_flips(move, color))
+        return self._flips_cache[key]
+
+    def _compute_flips(self, move: Move, color: int) -> list[Move]:
+        """Calcul effectif des captures, uniquement en cas d'absence du cache."""
         row, col = move
 
         # 1. La case doit exister et être vide
@@ -83,18 +110,25 @@ class Board:
 
     def get_legal_moves(self, color: int) -> list[Move]:
         """Tous les coups légaux de color dans la position actuelle."""
+        self._refresh_rules_cache()
+        if color in self._moves_cache:
+            return list(self._moves_cache[color])
         moves: list[Move] = []
         for row in range(self.size):
             for col in range(self.size):
-                if self.is_legal_move((row, col), color):
+                if self.grid[row, col] == EMPTY and self._cached_flips((row, col), color):
                     moves.append((row, col))
+        self._moves_cache[color] = tuple(moves)
         return moves
        
 
     def has_legal_move(self, color: int) -> bool:
         """renvoie True si color a au moins un coup légal dans la position actuelle (s'arrête dès le premier trouvé)"""
+        self._refresh_rules_cache()
+        if color in self._moves_cache:
+            return bool(self._moves_cache[color])
         return any(
-            self.is_legal_move((row, col), color)
+            self.grid[row, col] == EMPTY and self._cached_flips((row, col), color)
             for row in range(self.size)
             for col in range(self.size)
         )
