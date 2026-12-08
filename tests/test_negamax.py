@@ -66,7 +66,7 @@ def test_cache_and_timeout():
     assert result.stats.timed_out
     assert result.stats.completed_depth == 1
     assert (result.move, result.score) == (expected.move, expected.score)
-    assert all(depth == 0 for depth, _ in engine.table.values())
+    assert all(key[-1] == 0 for key in engine.table)
     fallback = engine.search(board, WHITE, 3, time_limit=0)
     assert fallback.move in board.get_legal_moves(WHITE)
     assert fallback.score is None

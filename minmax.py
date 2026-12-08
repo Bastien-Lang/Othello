@@ -13,13 +13,7 @@ from time import perf_counter
 
 from board import Board
 from constants import MaybeMove
-
-
-def evaluate(board: Board, ai_color: int) -> int:
-    """Avance en pions : positive pour l'IA, négative pour son adversaire."""
-    # BLACK=1, WHITE=-1 : -ai_color désigne la couleur adverse.
-    # Une avance dans une partie en cours ne garantit pas la victoire.
-    return board.count(ai_color) - board.count(-ai_color)
+from evaluation import STRATEGIES, evaluate as evaluate, terminal_score
 
 
 @dataclass
@@ -54,11 +48,14 @@ class MinimaxEngine:
     Un moteur sert à une seule recherche à la fois ; chaque IA a le sien.
     """
 
-    def __init__(self, max_entries: int = 100_000) -> None:
+    def __init__(self, max_entries: int = 100_000, *, strategy: str = "absolu") -> None:
         if not isinstance(max_entries, int) or max_entries < 1:
             raise ValueError("La capacité du cache doit être un entier positif.")
+        if strategy not in STRATEGIES:
+            raise ValueError(f"Stratégie inconnue : choisir parmi {', '.join(STRATEGIES)}.")
         self.max_entries = max_entries
-        self.table = {}
+        self._evaluate = STRATEGIES[strategy]
+        self.table: dict[tuple, float] = {}
         self.deadline = None
         self.stats = SearchStats()
         self.last_result = None
@@ -70,21 +67,19 @@ class MinimaxEngine:
         self.stats = SearchStats()
         self.last_result = None
 
-    def _lookup(self, key: tuple, depth: int):
-        """Valeur mémorisée avec au moins depth coups d'avance, sinon None."""
-        entry = self.table.get(key)
-        if entry is not None and entry[0] >= depth:
-            return entry[1]
-        return None
+    def _lookup(self, key: tuple, depth: int) -> float | None:
+        """Retrouver une valeur à profondeur identique ou un résultat terminal."""
+        result = self.table.get((*key, float("inf")))
+        if result is not None:
+            return result
+        return self.table.get((*key, depth))
 
     def _store(self, key: tuple, depth: float, score: float) -> None:
-        """Mémoriser (profondeur, valeur) sans écraser une analyse plus profonde."""
-        old = self.table.get(key)
-        if old is not None and old[0] > depth:
-            return
-        if len(self.table) >= self.max_entries and key not in self.table:
-            del self.table[next(iter(self.table))]  # Retirer la plus ancienne entrée.
-        self.table[key] = (depth, score)
+        """Conserver la valeur exacte pour cette profondeur dans un cache borné."""
+        entry_key = (*key, depth)
+        if len(self.table) >= self.max_entries and entry_key not in self.table:
+            del self.table[next(iter(self.table))]
+        self.table[entry_key] = score
 
     def _check_time(self) -> None:
         # L'horloge mesure une durée, indépendamment de l'heure civile.
@@ -97,8 +92,6 @@ class MinimaxEngine:
         self._check_time()
         self.stats.nodes += 1
 
-        # La clé ne contient pas la profondeur : elle est mémorisée avec la
-        # valeur, qui sert tant qu'elle a au moins autant de coups d'avance.
         key = (board.size, board.to_key(), current_color, ai_color)
         cached = self._lookup(key, depth)
         if cached is not None:
@@ -107,19 +100,10 @@ class MinimaxEngine:
 
         stored_depth = depth
         if board.is_game_over():
-            stored_depth = float("inf")  # Résultat certain, valable à toute profondeur.
-            difference = evaluate(board, ai_color)
-            score = 0
-            if difference > 0:
-                score = float("inf")
-            elif difference < 0:
-                score = -float("inf")
-            # C'est is_game_over() qui constate la fin. Les infinis servent
-            # à classer une victoire/défaite certaine au-dessus/en dessous
-            # d'une simple estimation. Toutes les victoires ont même valeur.
+            stored_depth = float("inf")
+            score = terminal_score(board, ai_color)
         elif depth == 0:
-            # Partie encore en cours : on estime, sans prétendre savoir qui gagne.
-            score = evaluate(board, ai_color)
+            score = self._evaluate(board, ai_color)
         else:
             moves = board.get_legal_moves(current_color)
             if not moves:

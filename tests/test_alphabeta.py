@@ -58,7 +58,7 @@ def test_bound_is_not_saved(alpha, beta):
     engine = AlphaBetaEngine()
     engine._alphabeta(board, 3, WHITE, WHITE, alpha, beta)
     key = (board.size, board.to_key(), WHITE, WHITE)
-    assert key not in engine.table
+    assert engine._lookup(key, 3) is None
     assert engine._minimax(board, 3, WHITE, WHITE) == minimax(board, 3, WHITE, WHITE)
 
 
@@ -99,7 +99,7 @@ def test_timeout_keeps_last_completed_iteration():
     assert result.stats.timed_out
     assert result.stats.completed_depth == 1
     assert (result.move, result.score) == (expected.move, expected.score)
-    assert all(depth == 0 for depth, _ in engine.table.values())
+    assert all(key[-1] == 0 for key in engine.table)
     assert engine.search(board, WHITE, 3).score == minimax(board, 3, WHITE, WHITE)
 
 

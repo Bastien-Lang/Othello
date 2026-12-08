@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from board import Board
 from constants import MaybeMove
-from minmax import MinimaxEngine, evaluate
+from evaluation import terminal_score
+from minmax import MinimaxEngine
 
 
 class AlphaBetaEngine(MinimaxEngine):
@@ -40,17 +41,10 @@ class AlphaBetaEngine(MinimaxEngine):
         stored_depth = depth
         if board.is_game_over():
             stored_depth = float("inf")
-            # La fin de partie prime sur la limite de profondeur.
-            difference = evaluate(board, ai_color)
-            if difference > 0:
-                score = float("inf")
-            elif difference < 0:
-                score = -float("inf")
-            else:
-                score = 0
+            score = terminal_score(board, ai_color)
             leaf = True
         elif depth == 0:
-            score = evaluate(board, ai_color)
+            score = self._evaluate(board, ai_color)
             leaf = True
         else:
             moves = board.get_legal_moves(current_color)

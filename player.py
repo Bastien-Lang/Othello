@@ -1,4 +1,4 @@
-"""Joueurs : classe abstraite et joueurs humain, aléatoire et Minimax."""
+"""Joueurs humain, aléatoire et piloté par un moteur de recherche."""
 
 from __future__ import annotations
 
@@ -13,6 +13,12 @@ from minmax import MinimaxEngine, SearchResult
 from alphabeta import AlphaBetaEngine
 from negamax import NegamaxEngine
 
+
+AI_ENGINES = {
+    "minimax": MinimaxEngine,
+    "alphabeta": AlphaBetaEngine,
+    "negamax": NegamaxEngine,
+}
 
 
 class Player(ABC):
@@ -87,7 +93,7 @@ class AIPlayer(Player):
 
     def __init__(self, color: int, depth: int = 2, name: str = "IA",
                  *, time_limit: float | None = None,
-                 algorithm: str = "minimax") -> None:
+                 algorithm: str = "minimax", strategy: str = "absolu") -> None:
         super().__init__(color, name)
         if not isinstance(depth, int) or depth < 1:
             raise ValueError("La profondeur doit être un entier positif.")
@@ -97,11 +103,9 @@ class AIPlayer(Player):
         self.time_limit = time_limit
         # Chaque joueur crée SON moteur : deux IA ne partagent pas leur cache.
         # L'objet reste vivant entre les tours pour réutiliser les sous-arbres.
-        engines = {"minimax": MinimaxEngine, "alphabeta": AlphaBetaEngine,
-                   "negamax": NegamaxEngine}
-        if algorithm not in engines:
+        if algorithm not in AI_ENGINES:
             raise ValueError("Algorithme inconnu : choisir 'minimax', 'alphabeta' ou 'negamax'.")
-        self.engine = engines[algorithm]()
+        self.engine = AI_ENGINES[algorithm](strategy=strategy)
         self.last_result: SearchResult | None = None
 
     def choose_move(self, board: Board) -> MaybeMove:

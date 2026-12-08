@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from board import Board
 from constants import MaybeMove
-from minmax import MinimaxEngine, evaluate
+from evaluation import terminal_score
+from minmax import MinimaxEngine
 
 
 class NegamaxEngine(MinimaxEngine):
@@ -31,14 +32,9 @@ class NegamaxEngine(MinimaxEngine):
         stored_depth = depth
         if board.is_game_over():
             stored_depth = float("inf")
-            difference = evaluate(board, current_color)
-            score = 0
-            if difference > 0:
-                score = float("inf")
-            elif difference < 0:
-                score = -float("inf")
+            score = terminal_score(board, current_color)
         elif depth == 0:
-            score = evaluate(board, current_color)
+            score = self._evaluate(board, current_color)
         else:
             moves = board.get_legal_moves(current_color)
             if not moves:

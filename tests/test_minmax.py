@@ -90,6 +90,18 @@ def test_cache_reuse_and_separation_of_depth_and_perspective():
         result = engine.search(board, color, 1)
         assert result.score == reference(board, 1, color, color)
 
+
+def test_deeper_cached_scores_do_not_replace_shallower_scores():
+    board = Board(4)
+    board.apply_move((3, 1), WHITE)
+    board.apply_move((3, 0), BLACK)
+    board.apply_move((2, 0), WHITE)
+    engine = MinimaxEngine()
+    assert engine.search(board, BLACK, 3).score == 4
+    assert engine.search(board, BLACK, 1).score == reference(board, 1, BLACK, BLACK) == 2
+    assert engine.search(board, BLACK, 1).stats.cache_hits > 0
+
+
 def test_reuse_on_a_later_turn():
     """Vérifie que la mémoire sert encore après deux coups réellement joués."""
     # Jouer deux coups et comparer le moteur conservé à un moteur neuf.
@@ -133,7 +145,7 @@ def test_timeout_keeps_last_complete_iteration():
     assert result.stats.timed_out
     assert result.stats.completed_depth == 1
     assert (result.move, result.score) == (expected.move, expected.score)
-    assert all(depth == 0 for depth, _ in engine.table.values())
+    assert all(key[-1] == 0 for key in engine.table)
     resumed = engine.search(board, WHITE, 2)
     assert resumed.score == reference(board, 2, WHITE, WHITE)
 

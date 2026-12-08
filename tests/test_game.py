@@ -53,10 +53,12 @@ def test_forced_pass_then_end():
 def test_menu_launches_ai_match(capsys, black_choice, white_choice):
     """Vérifie que les choix du menu permettent d'aller jusqu'au score final."""
     # Chaque appel à input reçoit la réponse suivante de la liste.
-    answers = [black_choice, '1', '0', white_choice, '1', '0']
+    answers = ['1', black_choice, '1', '0', '2', white_choice, '1', '0', '4', '0']
     with patch('builtins.input', side_effect=answers):
         main()
-    assert 'Score final' in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert 'Positionnel' in output and 'Mixte' in output
+    assert 'Score final' in output
 
 
 @pytest.mark.parametrize('human_color', [BLACK, WHITE])
@@ -64,9 +66,9 @@ def test_menu_human_against_ai(capsys, human_color):
     """Vérifie qu'un humain peut choisir chaque couleur et quitter à son tour."""
     # Choisir chaque couleur humaine, puis simuler q au premier tour.
     if human_color == BLACK:
-        answers = ['1', '3', '1', '0', 'q']
+        answers = ['', '1', '3', '1', '0', '3', 'q']
     else:
-        answers = ['2', '1', '0', '1', 'q']
+        answers = ['1', '2', '1', '0', '', '1', 'q']
     with patch('builtins.input', side_effect=answers):
         main()
     output = capsys.readouterr().out
