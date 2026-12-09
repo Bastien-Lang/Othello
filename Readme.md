@@ -5,19 +5,22 @@ Python 3.10 ou plus récent et NumPy sont requis.
 
 ## Installation et lancement
 
-Depuis le dossier du projet :
+Depuis le dossier du projet, sous macOS ou Linux :
 
-```powershell
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 python main.py
 ```
 
-Pour utiliser un environnement isolé sous PowerShell (sans activation nécessaire) :
+Sous Windows (PowerShell) :
 
 ```powershell
-& "$env:LOCALAPPDATA\Python\pythoncore-3.12-64\python.exe" -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe main.py
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python main.py
 ```
 
 Le menu principal permet de jouer une partie, de comparer les algorithmes ou
@@ -69,7 +72,7 @@ revenir au menu.
 
 Les mêmes comparaisons sont disponibles en ligne de commande.
 
-```powershell
+```bash
 python benchmark.py algorithmes --depths 2 4 --strategy absolu --csv algorithmes.csv
 python benchmark.py strategies --algorithm alphabeta --depth 2 --openings 2 --csv strategies.csv
 ```
@@ -86,21 +89,14 @@ mesures de recherche par joueur. Utilisez `--seed` pour changer les positions
 de manière reproductible et `--time-limit` pour définir le budget par coup du tournoi.
 Les mesures de temps varient selon la machine et sa charge.
 
-Sous Windows, si `python` pointe sur le Python de WAPT, sélectionnez votre
-interpréteur Python 3.10+ dans l'IDE. Sur cette machine, vous pouvez aussi lancer :
-
-```powershell
-& "$env:LOCALAPPDATA\Python\pythoncore-3.12-64\python.exe" main.py
-```
-
 ## Tests
 
 Les tests couvrent les règles, les parties, le menu, les algorithmes, les
-stratégies d'évaluation, les délais et la mémoire. Installez les dépendances de
-test avec `python -m pip install -r requirements-dev.txt`, puis lancez Pytest.
+stratégies d'évaluation, les délais et la mémoire. Dans l'environnement activé :
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
 ## Fichiers
@@ -114,6 +110,7 @@ test avec `python -m pip install -r requirements-dev.txt`, puis lancez Pytest.
 - `negamax.py` : moteur NegaMax.
 - `evaluation.py` : les quatre stratégies d'évaluation.
 - `benchmark.py` : comparaison des algorithmes et tournoi de stratégies.
+- `resultats/` : fichiers CSV des comparaisons présentées dans le rapport.
 - `tests/` : tests du jeu et des moteurs de recherche.
 - `pytest.ini` : découverte des tests et imports depuis la racine du projet.
 - `requirements.txt`, `requirements-dev.txt` : dépendances du jeu et des tests.
